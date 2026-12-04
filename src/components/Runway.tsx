@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { motion, useScroll, useTransform, useMotionValue } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { useCollections } from '@/hooks/useCollections';
@@ -38,6 +38,42 @@ const RunwayCard = ({ look, className = "" }: { look: RunwayLook, className?: st
     </div>
 );
 
+// Deck geometry (desktop), in vw.
+const CARD_W_VW = 24;
+const DECK_LEFT_VW = 3;
+const ROW_START_VW = 31;
+const GAP_VW = 4;
+const TILTS = [-3, 2.5, -1.5, 3, -2.5, 1.5];
+
+function DeckCard({ look, index, count, vw, progress }: {
+    look: RunwayLook; index: number; count: number; vw: number; progress: MotionValue<number>;
+}) {
+    const px = (v: number) => (v * vw) / 100;
+    const step = px(CARD_W_VW + GAP_VW);
+    const rowStart = px(ROW_START_VW);
+    const deckX = px(DECK_LEFT_VW) + (index + 1) * px(0.45);
+    const tilt = TILTS[index % TILTS.length];
+    const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+    // s < 0: waiting in the row · 0..1: flying + folding · > 1: on the deck
+    const s = useTransform(progress, (p) => Math.min(count, Math.max(0, p * count * 1.05)) - index);
+    const x = useTransform(s, (v) => (v <= 0 ? rowStart - v * step : v >= 1 ? deckX : rowStart + (deckX - rowStart) * ease(v)));
+    const rotateY = useTransform(s, (v) => (v > 0 && v < 1 ? -Math.sin(Math.PI * v) * 38 : 0));
+    const rotate = useTransform(s, (v) => (v <= 0 ? 0 : tilt * Math.min(1, ease(Math.min(1, v)))));
+    const scale = useTransform(s, (v) => (v > 0 && v < 1 ? 1 + Math.sin(Math.PI * v) * 0.04 : 1));
+    return (
+        <motion.div
+            className="absolute top-1/2 left-0 rounded-[5px] overflow-hidden shadow-xl will-change-transform"
+            style={{
+                x, rotateY, rotate, scale, y: '-50%',
+                width: `${CARD_W_VW}vw`, height: `${CARD_W_VW * 1.5}vw`, maxHeight: '78vh',
+                zIndex: 10 + index, transformOrigin: 'left center',
+            }}
+        >
+            <RunwayCard look={look} className="h-full w-full" />
+        </motion.div>
+    );
+}
+
 const Runway = () => {
     const collections = useCollections();
     const selected = useRunwaySelection();
@@ -47,25 +83,17 @@ const Runway = () => {
         title: c.title,
         href: `/shop?collection=${encodeURIComponent(c.title)}`,
     }));
-    // Desktop Scroll Logic
+    // Desktop: deck animation — progress over the pinned section.
     const targetRef = useRef<HTMLDivElement>(null);
-    const { scrollYProgress } = useScroll({
-        target: targetRef,
-    });
-    // Slide exactly until the last card is fully in view (measured, not a fixed %).
-    const trackRef = useRef<HTMLDivElement>(null);
-    const distance = useMotionValue(0);
+    const { scrollYProgress } = useScroll({ target: targetRef });
+    const [vw, setVw] = useState(1280);
     useEffect(() => {
-        const el = trackRef.current;
-        if (!el) return;
-        const measure = () => distance.set(Math.max(0, el.scrollWidth - window.innerWidth));
-        measure();
-        const ro = new ResizeObserver(measure);
-        ro.observe(el);
-        window.addEventListener('resize', measure);
-        return () => { ro.disconnect(); window.removeEventListener('resize', measure); };
-    }, [distance, looks.length]);
-    const x = useTransform([scrollYProgress, distance], ([p, d]) => -(p as number) * (d as number));
+        const on = () => setVw(window.innerWidth);
+        on();
+        window.addEventListener('resize', on);
+        return () => window.removeEventListener('resize', on);
+    }, []);
+    const n = looks.length;
 
     return (
         <>
@@ -81,32 +109,29 @@ const Runway = () => {
                 </div>
             </section>
 
-            {/* DESKTOP LAYOUT: Scroll-Jacking (Parallax) */}
-            <section ref={targetRef} className="hidden lg:block relative h-[200vh] bg-white text-black dark:bg-neutral-950 dark:text-white">
-                <div className="sticky top-0 h-screen overflow-hidden">
-                    {/* Background layer for mix-blend-difference to work against */}
+            {/* DESKTOP LAYOUT: cards fold one by one onto a fixed "Obsession of GODS" card */}
+            <section
+                ref={targetRef}
+                className="hidden lg:block relative bg-white text-black dark:bg-neutral-950 dark:text-white"
+                style={{ height: `${100 + Math.max(1, n) * 45}vh` }}
+            >
+                <div className="sticky top-0 h-screen overflow-hidden" style={{ perspective: '1800px' }}>
                     <div className="absolute inset-0 bg-white dark:bg-neutral-950 -z-10" />
 
-                    {/* Parallax Background Title */}
-                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full text-center pointer-events-none select-none opacity-[0.04]">
-                        <h2 className="text-[20vw] font-black uppercase tracking-tighter leading-none whitespace-nowrap font-display">
-                            The Season
-                        </h2>
+                    {/* Fixed base card of the deck */}
+                    <div
+                        className="absolute top-1/2 -translate-y-1/2 rounded-[5px] bg-black text-white flex flex-col items-center justify-center text-center shadow-2xl dark:ring-1 dark:ring-white/15"
+                        style={{ left: `${DECK_LEFT_VW}vw`, width: `${CARD_W_VW}vw`, height: `${CARD_W_VW * 1.5}vw`, maxHeight: '78vh', zIndex: 1 }}
+                    >
+                        <span className="text-[1.1vw] font-bold tracking-[0.45em] uppercase text-white/60 mb-[1vw]">Obsession of</span>
+                        <span className="text-[5.2vw] font-black uppercase font-display leading-none tracking-wide">GODS</span>
+                        <span className="mt-[1.4vw] h-px w-[5vw] bg-white/40" />
                     </div>
 
-                    {/* Header */}
-                    <div className="absolute top-20 left-20 z-10 mix-blend-difference text-white">
-                        {/* Campaign text removed as requested */}
-                    </div>
-
-                    {/* Horizontal Scroll Track */}
-                    <motion.div ref={trackRef} style={{ x }} className="flex w-max h-full items-center pl-[30vw] pr-[10vw] gap-16">
-                        {looks.map((look, i) => (
-                            <div key={i} className="relative shrink-0 w-[24vw] aspect-[2/3] group">
-                                <RunwayCard look={look} className="h-full w-full transition-all duration-700 hover:scale-105" />
-                            </div>
-                        ))}
-                    </motion.div>
+                    {/* Cards: slide left, fold (rotateY) and land on the deck; reverse on scroll up */}
+                    {looks.map((look, i) => (
+                        <DeckCard key={look.title + i} look={look} index={i} count={n} vw={vw} progress={scrollYProgress} />
+                    ))}
 
                     {/* Scroll Progress Indicator */}
                     <div className="absolute bottom-10 left-20 right-20 flex items-center gap-8">
