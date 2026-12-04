@@ -9,6 +9,7 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import ProductCard from '@/components/ProductCard';
 import ProductReviews from '@/components/ProductReviews';
+import ShareProduct from '@/components/ShareProduct';
 import { useProducts } from '@/hooks/useProducts';
 import { formatPrice } from '@/lib/format';
 import { useCart } from '@/buffer/CartContext';
@@ -199,8 +200,10 @@ export default function ProductDetailPage() {
                         <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-8 lg:gap-20">
                             {/* Left Column: Image Gallery */}
                             <div className="w-full">
-                                {/* Mobile: Horizontal Carousel */}
-                                <div className="flex lg:hidden overflow-x-auto snap-x snap-mandatory gap-4 pb-4 -mx-4 px-4 scrollbar-hide">
+                                {/* Mobile: Horizontal Carousel (Share floats on the photo) */}
+                                <div className="relative lg:hidden">
+                                <ShareProduct name={product.name} price={formatPrice(flashOn ? salePrice : price)} className="absolute top-3 right-3 z-20" />
+                                <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-4 -mx-4 px-4 scrollbar-hide">
                                     {images.map((img, i) => (
                                         <div key={i} className="flex-shrink-0 w-[85vw] snap-center rounded-xl overflow-hidden aspect-[3/4] bg-secondary">
                                             <img src={img} alt={`${product.name} view ${i + 1}`} className="w-full h-full object-cover" />
@@ -211,6 +214,7 @@ export default function ProductDetailPage() {
                                             <video src={v} controls playsInline className="w-full h-full object-cover" />
                                         </div>
                                     ))}
+                                </div>
                                 </div>
 
                                 {/* Desktop: Vertical Stack */}
@@ -242,6 +246,7 @@ export default function ProductDetailPage() {
                                                     alt={`${product.name} view ${i + 1}`}
                                                     className="w-full h-full object-cover transition-transform duration-700"
                                                 />
+                                                <ShareProduct name={product.name} price={formatPrice(flashOn ? salePrice : price)} align="left" className="absolute top-4 left-4 z-20" />
                                                 {/* Zoom Button */}
                                                 <button
                                                     onClick={() => setZoomIndex(i)}
@@ -381,9 +386,9 @@ export default function ProductDetailPage() {
                                     </div>
 
                                     {/* Quantity & Add */}
-                                    <div className="flex flex-col lg:flex-row lg:items-stretch gap-2 lg:gap-3 pt-4">
-                                      {/* Mobile row 1 (qty + wishlist + BAG IT); on desktop these join the single row */}
-                                      <div className="flex items-stretch gap-2 lg:gap-3 lg:contents">
+                                    <div className="flex flex-col gap-2 lg:gap-3 pt-4">
+                                      {/* Row 1: qty + wishlist + BAG IT · Row 2: BUY NOW (full width, every screen) */}
+                                      <div className="flex items-stretch gap-2 lg:gap-3">
                                         {/* compact quantity stepper */}
                                         <div className="inline-flex items-center border border-border rounded-xl shrink-0">
                                             <button
@@ -412,21 +417,23 @@ export default function ProductDetailPage() {
                                         >
                                             <Heart size={18} className={`lg:w-5 lg:h-5 transition-colors ${isWishlisted(product.id) ? 'fill-red-500 text-red-500' : 'group-hover:fill-current'}`} />
                                         </button>
+                                        {/* share (also on every photo) */}
+                                        <ShareProduct variant="row" align="left" className="relative shrink-0" name={product.name} price={formatPrice(flashOn ? salePrice : price)} />
                                         {/* BAG IT */}
                                         <button
                                             onClick={handleAddToCart}
                                             disabled={soldOut}
-                                            className={`flex-1 h-10 lg:h-12 flex items-center justify-center gap-2 text-xs lg:text-sm tracking-widest lg:tracking-[0.2em] uppercase font-bold rounded-xl transition-all shadow-lg ${soldOut ? 'bg-neutral-300 text-neutral-600 cursor-not-allowed shadow-none' : 'bg-foreground text-background hover:bg-foreground/90 shadow-foreground/20'}`}
+                                            className={`flex-1 min-w-0 h-10 lg:h-12 px-4 flex items-center justify-center gap-2 text-xs lg:text-sm tracking-[0.18em] uppercase font-bold whitespace-nowrap rounded-xl transition-all shadow-lg ${soldOut ? 'bg-neutral-300 text-neutral-600 cursor-not-allowed shadow-none' : 'bg-foreground text-background hover:bg-foreground/90 shadow-foreground/20'}`}
                                         >
                                             <ShoppingBag size={16} className="shrink-0 lg:w-[18px] lg:h-[18px]" />
                                             {soldOut ? 'Sold Out' : 'BAG IT'}
                                         </button>
                                       </div>
-                                      {/* BUY NOW — full width on mobile (row 2), inline on desktop */}
+                                      {/* BUY NOW — full width row */}
                                       <button
                                           onClick={handleBuyNow}
                                           disabled={soldOut}
-                                          className={`w-full lg:flex-1 h-10 lg:h-12 flex items-center justify-center gap-2 text-xs lg:text-sm tracking-widest lg:tracking-[0.2em] uppercase font-bold rounded-xl transition-all border ${soldOut ? 'border-neutral-200 text-neutral-400 cursor-not-allowed' : 'border-foreground text-foreground hover:bg-foreground hover:text-background'}`}
+                                          className={`w-full h-11 lg:h-12 px-4 flex items-center justify-center gap-2 text-xs lg:text-sm tracking-[0.18em] uppercase font-bold rounded-xl transition-all border ${soldOut ? 'border-neutral-200 text-neutral-400 cursor-not-allowed' : 'border-foreground text-foreground hover:bg-foreground hover:text-background'}`}
                                       >
                                           Buy Now
                                       </button>
