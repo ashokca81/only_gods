@@ -74,13 +74,38 @@ const gillSans = localFont({
     display: 'swap',
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://theonlygods.com';
+// www is the canonical host (apex redirects to it; Google indexes www).
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.theonlygods.com';
 const SITE_NAME = 'ONLY GODS';
 const SITE_TITLE = 'ONLY GODS - Premium Fashion & Lifestyle';
 const SITE_DESC = 'Exclusive pieces designed for the elite. Premium quality, limited editions.';
 
+// Google "site name" + brand: WebSite and Organization structured data.
+// https://developers.google.com/search/docs/appearance/site-names
+const SITE_ROOT = SITE_URL.replace(/\/$/, '') + '/';
+const STRUCTURED_DATA = JSON.stringify([
+    {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: SITE_NAME,
+        alternateName: ['Only Gods', 'The Only Gods', 'theonlygods.com'],
+        url: SITE_ROOT,
+    },
+    {
+        '@context': 'https://schema.org',
+        '@type': 'Organization',
+        name: SITE_NAME,
+        alternateName: 'Only Gods',
+        url: SITE_ROOT,
+        logo: `${SITE_ROOT}dark_logo.png`,
+        sameAs: ['https://www.instagram.com/onlygods.official'],
+    },
+]).replace(/</g, '\\u003c');
+
 export const metadata: Metadata = {
     metadataBase: new URL(SITE_URL),
+    applicationName: SITE_NAME,
+    appleWebApp: { title: SITE_NAME },
     title: SITE_TITLE,
     description: SITE_DESC,
     keywords: ['fashion', 'luxury', 'premium', 'clothing', 'lifestyle'],
@@ -123,6 +148,7 @@ export default function RootLayout({
             <head>
                 {/* Phone in Chrome "Desktop site" mode: keep the mobile layout. */}
                 <script dangerouslySetInnerHTML={{ __html: KEEP_MOBILE_VIEWPORT }} />
+                <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: STRUCTURED_DATA }} />
             </head>
             <body className="font-sans antialiased bg-white text-black dark:bg-black dark:text-white" suppressHydrationWarning>
                 <ThemeProvider
