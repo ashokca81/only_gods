@@ -200,9 +200,8 @@ export default function ProductDetailPage() {
                         <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-8 lg:gap-20">
                             {/* Left Column: Image Gallery */}
                             <div className="w-full">
-                                {/* Mobile: Horizontal Carousel (Share floats on the photo) */}
+                                {/* Mobile: Horizontal Carousel */}
                                 <div className="relative lg:hidden">
-                                <ShareProduct name={product.name} price={formatPrice(flashOn ? salePrice : price)} className="absolute top-3 right-3 z-20" />
                                 <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-4 -mx-4 px-4 scrollbar-hide">
                                     {images.map((img, i) => (
                                         <div key={i} className="flex-shrink-0 w-[85vw] snap-center rounded-xl overflow-hidden aspect-[3/4] bg-secondary">
@@ -246,7 +245,6 @@ export default function ProductDetailPage() {
                                                     alt={`${product.name} view ${i + 1}`}
                                                     className="w-full h-full object-cover transition-transform duration-700"
                                                 />
-                                                <ShareProduct name={product.name} price={formatPrice(flashOn ? salePrice : price)} align="left" className="absolute top-4 left-4 z-20" />
                                                 {/* Zoom Button */}
                                                 <button
                                                     onClick={() => setZoomIndex(i)}
